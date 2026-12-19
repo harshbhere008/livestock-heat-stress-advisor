@@ -14,6 +14,7 @@ from config.settings import (
     VALID_RISK_LEVELS,
 )
 from core.herd import build_vet_report, summarize_herd
+from data.demo_data import load_demo_observations
 from data.observation_log import load_observations, save_observation
 
 
@@ -86,14 +87,28 @@ def render_history(
 
 
 def render_log_history_page(db_path: Path | str | None = None) -> None:
-    """Render the SQLite observation log history page with filters, charts, and CSV export."""
-    st.subheader("Farmer Observation Log History")
+    """Render SQLite observation log history with herd summary, filters, charts, and exports."""
+    st.subheader("Farmer Observation Log & Animal Husbandry Store")
 
     target_db = OBSERVATIONS_DB_PATH if db_path is None else db_path
     all_df = load_observations(db_path=target_db)
     if all_df.empty:
-        st.info("No saved observations yet. Save a reading from the Live Advisory tab.")
+        st.info("No saved observations yet. Save a reading or load 5 sample herd records.")
+        if st.button("🐄 Load 5 Sample Herd Records", key="history_load_demo_btn"):
+            load_demo_observations(db_path=target_db)
+            st.rerun()
         return
+
+    # Persistent SQLite Herd Summary
+    db_summary = summarize_herd(all_df)
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Total Records", str(db_summary["total_animals"]))
+    m2.metric(
+        "Risk Split (G/Y/R)",
+        f"{db_summary['green_count']}/{db_summary['yellow_count']}/{db_summary['red_count']}",
+    )
+    m3.metric("Avg THI", f"{db_summary['avg_thi']:.1f}")
+    m4.metric("Species Logged", str(all_df["species"].nunique()))
 
     col1, col2, col3, col4 = st.columns(4)
     species_filter = col1.selectbox(
@@ -155,10 +170,19 @@ def render_log_history_page(db_path: Path | str | None = None) -> None:
     st.dataframe(filtered_df[display_cols])
 
     csv_bytes = filtered_df[display_cols].to_csv(index=False).encode("utf-8")
-    st.download_button(
+    ex1, ex2 = st.columns(2)
+    ex1.download_button(
         label="Export Filtered Log CSV",
         data=csv_bytes,
         file_name="observation_log_export.csv",
         mime="text/csv",
         key="export_log_csv_btn",
+    )
+    vet_txt = build_vet_report(filtered_df).encode("utf-8")
+    ex2.download_button(
+        label="Export Vet Escalation Report (TXT)",
+        data=vet_txt,
+        file_name="sqlite_vet_escalation_report.txt",
+        mime="text/plain",
+        key="export_log_vet_btn",
     )
