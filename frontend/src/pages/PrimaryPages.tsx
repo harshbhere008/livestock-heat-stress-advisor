@@ -278,7 +278,7 @@ export const AdvisoryPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ l
       {/* Detailed Numeric Inputs */}
       <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <label className="text-sm font-semibold">
-          Respiration (breaths/min)
+          {translate(lang, 'respLabel')}
           <input
             type="number"
             min={0}
@@ -289,7 +289,7 @@ export const AdvisoryPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ l
           />
         </label>
         <label className="text-sm font-semibold">
-          Body Temp (°C)
+          {translate(lang, 'bodyTempLabel')}
           <input
             type="number"
             step="0.1"
@@ -301,7 +301,7 @@ export const AdvisoryPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ l
           />
         </label>
         <label className="text-sm font-semibold">
-          Feed Drop (%)
+          {translate(lang, 'feedDropLabel')}
           <input
             type="number"
             min={0}
@@ -312,7 +312,7 @@ export const AdvisoryPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ l
           />
         </label>
         <label className="text-sm font-semibold">
-          Milk Drop (%)
+          {translate(lang, 'milkDropLabel')}
           <input
             type="number"
             min={0}
@@ -329,11 +329,11 @@ export const AdvisoryPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ l
         <h3 className="font-bold text-base mb-2">{translate(lang, 'fertilityTitle')}</h3>
         <div className="grid sm:grid-cols-2 gap-3 text-sm">
           <div className="p-3 rounded-xl bg-slate-50">
-            <div className="text-slate-500">Band</div>
+            <div className="text-slate-500">{translate(lang, 'bandLabel')}</div>
             <div className="font-bold text-base">{adv?.fertility?.risk_band ?? 'Low'}</div>
           </div>
           <div className="p-3 rounded-xl bg-slate-50">
-            <div className="text-slate-500">Est. Conception Drop</div>
+            <div className="text-slate-500">{translate(lang, 'conceptionDropLabel')}</div>
             <div className="font-bold text-base">{adv?.fertility?.conception_drop_pct ?? 0}%</div>
           </div>
         </div>
@@ -408,7 +408,7 @@ export const WeatherPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ la
       </div>
 
       <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-        <h3 className="font-bold text-base mb-3">24h THI Forecast</h3>
+        <h3 className="font-bold text-base mb-3">{translate(lang, 'forecast24hTitle')}</h3>
         <ThiChart points={w?.hourly_72h || []} />
       </div>
 
@@ -418,7 +418,7 @@ export const WeatherPage: React.FC<{ lang: Lang; state: AdvisoryState }> = ({ la
           {translate(lang, 'alertsTitle')}
         </h3>
         {state.alerts.length === 0 ? (
-          <p className="text-sm text-slate-500">No active heat alerts for this location.</p>
+          <p className="text-sm text-slate-500">{translate(lang, 'noAlertsMsg')}</p>
         ) : (
           state.alerts.map((al) => (
             <div

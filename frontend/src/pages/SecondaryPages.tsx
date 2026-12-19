@@ -62,7 +62,7 @@ export const HerdPage: React.FC<{
         className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid sm:grid-cols-4 gap-3 items-end"
       >
         <label className="text-sm font-semibold">
-          Animal Tag ID
+          {translate(lang, 'animalTagLabel')}
           <input
             value={tagId}
             onChange={(e) => setTagId(e.target.value)}
@@ -77,15 +77,15 @@ export const HerdPage: React.FC<{
             onChange={(e) => setSpecies(e.target.value)}
             className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2"
           >
-            <option value="cow">cow</option>
-            <option value="buffalo">buffalo</option>
-            <option value="goat">goat</option>
-            <option value="sheep">sheep</option>
-            <option value="poultry">poultry</option>
+            <option value="cow">{translate(lang, 'speciesCow')}</option>
+            <option value="buffalo">{translate(lang, 'speciesBuffalo')}</option>
+            <option value="goat">{translate(lang, 'speciesGoat')}</option>
+            <option value="sheep">{translate(lang, 'speciesSheep')}</option>
+            <option value="poultry">{translate(lang, 'speciesPoultry')}</option>
           </select>
         </label>
         <label className="text-sm font-semibold">
-          Breed
+          {translate(lang, 'breedLabel')}
           <input
             value={breed}
             onChange={(e) => setBreed(e.target.value)}
@@ -101,14 +101,16 @@ export const HerdPage: React.FC<{
       </form>
 
       <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm overflow-x-auto">
-        <h3 className="font-bold mb-3">Registered Animals ({animals.length})</h3>
+        <h3 className="font-bold mb-3">
+          {translate(lang, 'registeredAnimals')} ({animals.length})
+        </h3>
         <table className="w-full text-sm text-left">
           <thead className="text-xs uppercase text-slate-500 border-b">
             <tr>
-              <th className="py-2 pr-3">Tag</th>
-              <th className="py-2 pr-3">Species</th>
-              <th className="py-2 pr-3">Breed</th>
-              <th className="py-2">Status</th>
+              <th className="py-2 pr-3">{translate(lang, 'colTag')}</th>
+              <th className="py-2 pr-3">{translate(lang, 'colSpecies')}</th>
+              <th className="py-2 pr-3">{translate(lang, 'colBreed')}</th>
+              <th className="py-2">{translate(lang, 'colStatus')}</th>
             </tr>
           </thead>
           <tbody>
@@ -125,15 +127,17 @@ export const HerdPage: React.FC<{
       </div>
 
       <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm overflow-x-auto">
-        <h3 className="font-bold mb-3">Observation History ({observations.length})</h3>
+        <h3 className="font-bold mb-3">
+          {translate(lang, 'observationHistory')} ({observations.length})
+        </h3>
         <table className="w-full text-sm text-left">
           <thead className="text-xs uppercase text-slate-500 border-b">
             <tr>
-              <th className="py-2 pr-3">Animal</th>
-              <th className="py-2 pr-3">Species</th>
-              <th className="py-2 pr-3">THI</th>
-              <th className="py-2 pr-3">Risk</th>
-              <th className="py-2">Score</th>
+              <th className="py-2 pr-3">{translate(lang, 'colAnimal')}</th>
+              <th className="py-2 pr-3">{translate(lang, 'colSpecies')}</th>
+              <th className="py-2 pr-3">{translate(lang, 'colThi')}</th>
+              <th className="py-2 pr-3">{translate(lang, 'colRisk')}</th>
+              <th className="py-2">{translate(lang, 'colScore')}</th>
             </tr>
           </thead>
           <tbody>
@@ -277,7 +281,7 @@ export const MarketplacePage: React.FC<{ lang: Lang }> = ({ lang }) => {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search..."
+            placeholder={translate(lang, 'searchPlaceholder')}
             className="rounded-xl border border-slate-300 px-3 py-2"
           />
           <select
@@ -285,7 +289,7 @@ export const MarketplacePage: React.FC<{ lang: Lang }> = ({ lang }) => {
             onChange={(e) => setCategory(e.target.value)}
             className="rounded-xl border border-slate-300 px-3 py-2"
           >
-            <option value="All">All Categories</option>
+            <option value="All">{translate(lang, 'allCategories')}</option>
             <option value="Fodder & Feed Sellers">Fodder & Feed Sellers</option>
             <option value="Cooling & Equipment Buyers/Sellers">Cooling & Equipment</option>
             <option value="Veterinary & AI Services">Veterinary & AI</option>
@@ -294,14 +298,14 @@ export const MarketplacePage: React.FC<{ lang: Lang }> = ({ lang }) => {
           </select>
           <label className="inline-flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={mask} onChange={(e) => setMask(e.target.checked)} />
-            Mask Contacts
+            {translate(lang, 'maskContacts')}
           </label>
           <button
             type="button"
             onClick={load}
             className="px-4 py-2 rounded-xl bg-[#2E7D32] text-white font-bold"
           >
-            Filter
+            {translate(lang, 'filterBtn')}
           </button>
         </div>
       </div>
@@ -313,13 +317,13 @@ export const MarketplacePage: React.FC<{ lang: Lang }> = ({ lang }) => {
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Provider / Seller name"
+          placeholder={translate(lang, 'providerPlaceholder')}
           className="rounded-xl border border-slate-300 px-3 py-2"
         />
         <input
           value={contact}
           onChange={(e) => setContact(e.target.value)}
-          placeholder="Phone (+91-...)"
+          placeholder={translate(lang, 'phonePlaceholder')}
           className="rounded-xl border border-slate-300 px-3 py-2"
         />
         <button type="submit" className="px-4 py-2 rounded-xl bg-[#2E7D32] text-white font-bold">
@@ -415,28 +419,28 @@ export const EconomicsPage: React.FC<{ lang: Lang }> = ({ lang }) => {
       <h2 className="text-lg font-bold">{translate(lang, 'economicsTitle')}</h2>
       <div className="grid sm:grid-cols-4 gap-3">
         <label className="text-sm font-semibold">
-          Yield (L/day)
+          {translate(lang, 'yieldLabel')}
           <input type="number" value={milkYield} onChange={(e) => setMilkYield(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2" />
         </label>
         <label className="text-sm font-semibold">
-          Price (₹/L)
+          {translate(lang, 'priceLabel')}
           <input type="number" value={price} onChange={(e) => setPrice(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2" />
         </label>
         <label className="text-sm font-semibold">
-          Milk Drop (%)
+          {translate(lang, 'milkDropLabel')}
           <input type="number" value={dropPct} onChange={(e) => setDropPct(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2" />
         </label>
         <label className="text-sm font-semibold">
-          Cooling Cost (₹)
+          {translate(lang, 'coolingCostLabel')}
           <input type="number" value={coolCost} onChange={(e) => setCoolCost(Number(e.target.value))} className="mt-1 w-full rounded-xl border px-3 py-2" />
         </label>
       </div>
       {res && (
         <div className="grid sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">Daily Loss</div><div className="font-extrabold text-lg">₹{res.loss.daily_milk_revenue_loss_inr}</div></div>
-          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">30-Day Loss</div><div className="font-extrabold text-lg">₹{res.loss.projected_monthly_loss_inr}</div></div>
-          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">Net Benefit</div><div className="font-extrabold text-lg">₹{res.roi.net_benefit_inr}</div></div>
-          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">Payback (days)</div><div className="font-extrabold text-lg">{res.roi.payback_days}</div></div>
+          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">{translate(lang, 'dailyLossLabel')}</div><div className="font-extrabold text-lg">₹{res.loss.daily_milk_revenue_loss_inr}</div></div>
+          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">{translate(lang, 'monthlyLossLabel')}</div><div className="font-extrabold text-lg">₹{res.loss.projected_monthly_loss_inr}</div></div>
+          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">{translate(lang, 'netBenefitLabel')}</div><div className="font-extrabold text-lg">₹{res.roi.net_benefit_inr}</div></div>
+          <div className="p-3 rounded-xl bg-slate-50"><div className="text-xs">{translate(lang, 'paybackLabel')}</div><div className="font-extrabold text-lg">{res.roi.payback_days}</div></div>
         </div>
       )}
     </div>
@@ -477,11 +481,11 @@ export const ReportsPage: React.FC<{ lang: Lang; risk: string; thi: number }> = 
       {share && (
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <div className="text-xs font-bold mb-1">WhatsApp Summary</div>
+            <div className="text-xs font-bold mb-1">{translate(lang, 'whatsappSummary')}</div>
             <pre className="p-3 rounded-xl bg-slate-50 text-xs whitespace-pre-wrap">{share.whatsapp}</pre>
           </div>
           <div>
-            <div className="text-xs font-bold mb-1">SMS Summary</div>
+            <div className="text-xs font-bold mb-1">{translate(lang, 'smsSummary')}</div>
             <pre className="p-3 rounded-xl bg-slate-50 text-xs whitespace-pre-wrap">{share.sms}</pre>
           </div>
         </div>
@@ -521,18 +525,18 @@ export const SettingsPage: React.FC<{
           checked={highContrast}
           onChange={(e) => setHighContrast(e.target.checked)}
         />
-        High Contrast Mode
+        {translate(lang, 'highContrastLabel')}
       </label>
 
       <form onSubmit={registerFarm} className="flex flex-wrap gap-3 pt-2">
         <input
           value={farmName}
           onChange={(e) => setFarmName(e.target.value)}
-          placeholder="Register your farm name"
+          placeholder={translate(lang, 'farmPlaceholder')}
           className="flex-1 min-w-[200px] rounded-xl border px-3 py-2"
         />
         <button type="submit" className="px-4 py-2 rounded-xl bg-[#2E7D32] text-white font-bold">
-          Save Farm Profile
+          {translate(lang, 'saveFarmBtn')}
         </button>
       </form>
       {tokenMsg && <p className="text-sm text-emerald-700 font-semibold">{tokenMsg}</p>}
