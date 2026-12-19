@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from core.risk import env_management_points, final_risk
+from core.risk import assess_heat_stress, env_management_points, final_risk
 
 
 @pytest.mark.parametrize(
@@ -15,8 +15,10 @@ from core.risk import env_management_points, final_risk
         (0, 0, "GREEN", 0),
         (1, 1, "GREEN", 2),
         (1, 2, "YELLOW", 3),
-        (2, 3, "YELLOW", 5),
-        (3, 3, "RED", 6),
+        (2, 2, "YELLOW", 4),
+        (2, 3, "ORANGE", 5),
+        (3, 3, "ORANGE", 6),
+        (3, 4, "RED", 7),
     ],
 )
 def test_final_risk_score_boundaries(
@@ -81,7 +83,25 @@ def test_env_management_points_scoring() -> None:
 
     risk, score = final_risk(thi_lvl=1, points=0, resp=30, body_temp=38.5, extra_points=pts)
     assert score == 6
-    assert risk == "RED"
+    assert risk == "ORANGE"
+
+
+def test_assess_heat_stress_unified_function() -> None:
+    """assess_heat_stress combines THI, physiology, water, shelter, and signs."""
+    res = assess_heat_stress(
+        thi_lvl=2,
+        resp=55,
+        body_temp=39.5,
+        feed_drop=15,
+        milk_drop=0,
+        water_access="limited",
+        shelter="partial",
+        signs=["panting"],
+    )
+    # 2 (THI) + 1 (resp) + 1 (bt) + 1 (feed) + 1 (water) + 1 (shelter) + 1 (sign) = 8 -> RED
+    assert res["score"] == 8
+    assert res["risk"] == "RED"
+    assert len(res["breakdown"]) >= 4  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(

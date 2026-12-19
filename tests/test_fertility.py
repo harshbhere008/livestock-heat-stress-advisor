@@ -55,17 +55,26 @@ def test_fertility_risk_invalid_inputs(thi_lvl: int, body_temp: float, resp_rate
 
 
 def test_estrus_alert_window_filters_cool_hours() -> None:
-    """estrus_alert_window returns only hours with THI < 72."""
+    """estrus_alert_window returns only future hours with THI < 72."""
+    now = pd.Timestamp("2026-05-01 05:00", tz="Asia/Kolkata")
     df = pd.DataFrame(
         {
-            "time": pd.date_range("2026-05-01 04:00", periods=4, freq="h"),
-            "temp": [20.0, 22.0, 36.0, 40.0],
-            "rh": [50.0, 50.0, 50.0, 55.0],
+            "time": pd.date_range("2026-05-01 04:00", periods=5, freq="h", tz="Asia/Kolkata"),
+            "temp": [19.0, 20.0, 22.0, 36.0, 40.0],
+            "rh": [50.0, 50.0, 50.0, 50.0, 55.0],
         }
     )
-    windows = estrus_alert_window(df)
-    assert len(windows) == 2
-    assert all(w["thi"] < 72.0 for w in windows)
+    windows = estrus_alert_window(df, now=now)
+    # 04:00 (past) and 05:00 (now, not > now) are excluded; 06:00 (22 C) is future & THI < 72
+    assert len(windows) == 1
+    assert windows[0]["thi"] < 72.0
+
+
+def test_fertility_reflects_animal_red_risk() -> None:
+    """Even if weather THI is Normal (0), RED animal risk never shows Low/0% drop."""
+    res = fertility_risk(0, body_temp=38.5, resp_rate=30, status="Lactating", animal_risk="RED")
+    assert res["risk_band"] in ("High", "Critical")
+    assert float(res["conception_drop_pct"]) >= 30.0
 
 
 def test_estrus_alert_window_empty_and_missing_cols() -> None:

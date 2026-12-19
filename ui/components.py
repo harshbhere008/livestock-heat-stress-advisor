@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 from config.settings import (
@@ -23,6 +24,7 @@ from config.settings import (
     RESP_MAX,
     RESP_MIN,
     RISK_GREEN,
+    RISK_ORANGE,
     RISK_RED,
     RISK_YELLOW,
     SHELTER_POINTS,
@@ -34,10 +36,11 @@ from config.settings import (
 )
 from core.thi import calc_thi, thi_level
 
-_BANNER_STYLES: dict[str, tuple[str, str, str]] = {
-    RISK_GREEN: ("#1b5e20", "#e8f5e9", "LOW RISK (GREEN)"),
-    RISK_YELLOW: ("#8a5300", "#fff8e1", "MODERATE RISK (YELLOW)"),
-    RISK_RED: ("#b71c1c", "#ffebee", "HIGH / EMERGENCY RISK (RED)"),
+_BANNER_STYLES: dict[str, tuple[str, str, str, str]] = {
+    RISK_GREEN: ("#FFFFFF", "#43A047", "LOW RISK (GREEN)", "😊"),
+    RISK_YELLOW: ("#1F2933", "#F9A825", "MODERATE RISK (YELLOW)", "🙂"),
+    RISK_ORANGE: ("#FFFFFF", "#FB8C00", "HIGH RISK (ORANGE)", "😟"),
+    RISK_RED: ("#FFFFFF", "#E53935", "URGENT RISK (RED)", "🚨"),
 }
 
 
@@ -113,7 +116,41 @@ def render_dashboard(summary: dict[str, object], fallback_warning: str | None) -
     chart_df: pd.DataFrame = summary["df_with_thi"]  # type: ignore[assignment]
     if len(chart_df) > 1:
         st.subheader("THI Forecast Trend")
-        st.line_chart(chart_df.set_index("time")["thi"])
+        y_min = 55.0
+        y_max = max(90.0, float(chart_df["thi"].max()) + 2.0)
+        fig = go.Figure()
+        fig.add_hrect(y0=y_min, y1=72, fillcolor="rgba(67,160,71,0.12)", line_width=0)
+        fig.add_hrect(y0=72, y1=78, fillcolor="rgba(249,168,37,0.14)", line_width=0)
+        fig.add_hrect(y0=78, y1=82, fillcolor="rgba(251,140,0,0.16)", line_width=0)
+        fig.add_hrect(y0=82, y1=y_max, fillcolor="rgba(229,57,53,0.14)", line_width=0)
+        fig.add_trace(
+            go.Scatter(
+                x=chart_df["time"],
+                y=chart_df["thi"],
+                mode="lines",
+                line={"color": "#1B5E20", "width": 3, "shape": "spline"},
+                name="THI",
+                hovertemplate="%{x|%d %b %H:%M}<br>THI: %{y:.1f}<extra></extra>",
+            )
+        )
+        now_ts = pd.Timestamp.now(tz=APP_TIMEZONE).floor("h")
+        if chart_df["time"].min() <= now_ts <= chart_df["time"].max():
+            fig.add_vline(
+                x=now_ts.timestamp() * 1000,
+                line_dash="dash",
+                line_color="#1F2933",
+                annotation_text="Now",
+                annotation_position="top right",
+            )
+        fig.update_layout(
+            yaxis={"range": [y_min, y_max], "title": "THI"},
+            xaxis={"title": "Time"},
+            margin={"l": 10, "r": 10, "t": 20, "b": 10},
+            height=280,
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+        )
+        st.plotly_chart(fig, use_container_width=True)
 
 
 def render_farmer_observations() -> tuple[str, list[str], str, str]:
@@ -251,30 +288,46 @@ def render_animal_inputs() -> tuple[float, float, float, float]:
     return float(resp), float(body_temp), float(feed_drop), float(milk_drop)
 
 
-def render_risk_result(risk: str, score: int, advice: str, notes: list[str]) -> None:
-    """Render the colored risk banner, score, advice text, and warning signs."""
-    text_color, bg_color, title = _BANNER_STYLES[risk]
+def render_verdict_card(
+    risk: str,
+    score: int,
+    advice: str,
+    breakdown: list[dict[str, object]],
+    override_reason: str | None = None,
+) -> None:
+    """Render the top traffic-light verdict card and 'Why this level?' breakdown."""
+    text_color, bg_color, title, face = _BANNER_STYLES[risk]
     st.markdown(
         f"""
         <div style="
             background-color: {bg_color};
             color: {text_color};
-            border-left: 8px solid {text_color};
-            padding: 1rem 1.25rem;
-            border-radius: 0.5rem;
-            margin: 0.75rem 0;
+            padding: 1.1rem 1.4rem;
+            border-radius: 16px;
+            margin: 0.5rem 0 1rem 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
         ">
-            <h3 style="margin: 0 0 0.25rem 0; color: {text_color};">{title}</h3>
-            <p style="margin: 0; font-size: 1.05rem; font-weight: 600;">
-                Combined Risk Score: {score}
-            </p>
+            <div style="font-size: 1.6rem; font-weight: 800; line-height: 1.2;">
+                {face} {title} &nbsp;|&nbsp; Score: {score}
+            </div>
+            <div style="font-size: 1.1rem; font-weight: 600; margin-top: 0.4rem;">
+                {advice}
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+    with st.expander("Why this level?"):
+        if override_reason:
+            st.warning(f"Safety override triggered: {override_reason}")
+        for item in breakdown:
+            st.markdown(f"- **{item['factor']}**: {item['points']}")
 
+
+def render_risk_result(risk: str, score: int, advice: str, notes: list[str]) -> None:
+    """Render detected warning signs and advisory note."""
     st.subheader("Recommended Action")
-    st.info(advice)
+    st.info(f"{advice} (Possible heat-stress signs — advisory only, not a diagnosis.)")
 
     st.subheader("Detected Warning Signs")
     if notes:
@@ -289,23 +342,30 @@ def render_action_playbook(risk: str, species: str, title: str = "Action Playboo
     st.subheader(f"{title} ({species.title()})")
     if risk == RISK_GREEN:
         steps = [
-            "Maintain clean, cool drinking water access at all times.",
-            "Keep shed roof shade and cross-ventilation unobstructed.",
-            "Log routine observations daily to track seasonal THI trends.",
+            "💧 Keep clean, cool drinking water available.",
+            "🌳 Keep shade and shed airflow open.",
+            "📒 Log daily checks to track heat trends.",
         ]
     elif risk == RISK_YELLOW:
         steps = [
-            "Shift feeding to early morning (before 08:00) and evening/night hours.",
-            "Add oral electrolytes and mineral mixture to drinking water.",
-            "Turn on shed fans/misters and check respiration rate every 2 hours.",
-            "Check the 72h Estrus Window above before scheduling AI.",
+            "🌾 Feed in cool morning or evening hours.",
+            "💧 Give plenty of cool water with electrolytes.",
+            "🌬️ Turn on fans and check breathing every 2 hours.",
+            "🐄 Check Cool AI Window before breeding.",
+        ]
+    elif risk == RISK_ORANGE:
+        steps = [
+            "💦 Wet neck and body with cool water now.",
+            "🌳 Move animal to deep shade with fans.",
+            "🚫 Avoid midday walking or transport.",
+            "📞 Call vet 1962 if signs worsen.",
         ]
     else:
         steps = [
-            "Immediate cooling: run fans + water sprinklers/misters and wet neck/flanks.",
-            "Provide cool drinking water with electrolytes in deep shade.",
-            "STOP moving or transporting animals; isolate heavily panting animals.",
-            "Call veterinarian immediately (Helpline 1962) and use Marketplace Relief matches.",
+            "💦 Cool now with sprinklers, fans, and cool water.",
+            "💧 Give cool electrolyte water in deep shade.",
+            "🚫 Do NOT move or transport the animal.",
+            "📞 Call vet 1962 immediately.",
         ]
     for idx, step in enumerate(steps, start=1):
         st.markdown(f"{idx}. {step}")

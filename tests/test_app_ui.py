@@ -120,7 +120,7 @@ def test_manual_scenarios_a_b_c(
     assert not at.exception
     md_text = _markdown_text(at)
     assert f"({expected_risk})" in md_text
-    assert f"Combined Risk Score: {expected_score}" in md_text
+    assert f"Score: {expected_score}" in md_text
 
 
 def test_manual_scenario_d_feed_and_milk_drops(mocker) -> None:
@@ -136,7 +136,9 @@ def test_manual_scenario_d_feed_and_milk_drops(mocker) -> None:
     )
     assert not at.exception
     md_text = _markdown_text(at)
-    assert "Combined Risk Score: 6" in md_text
+    # THI level 2 + feed(2) + milk(2) = 6 -> ORANGE
+    assert "(ORANGE)" in md_text
+    assert "Score: 6" in md_text
     assert "Feed intake drop (30%)" in md_text
     assert "Milk yield drop (25%)" in md_text
 
@@ -196,9 +198,9 @@ def test_water_shelter_and_signs_feed_into_risk_score(mocker) -> None:
     at.checkbox(key="sign_panting").check().run()  # +1
 
     md_text = _markdown_text(at)
-    # THI level 1 + water(2) + shelter(1) + panting(1) = 5 (YELLOW)
-    assert "(YELLOW)" in md_text
-    assert "Combined Risk Score: 5" in md_text
+    # THI level 1 + water(2) + shelter(1) + panting(1) = 5 (ORANGE)
+    assert "(ORANGE)" in md_text
+    assert "Score: 5" in md_text
     assert "Water access: none (+2)" in md_text
     assert "Shelter: partial (+1)" in md_text
     assert "Observed sign: panting (+1)" in md_text

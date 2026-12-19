@@ -5,6 +5,7 @@ from __future__ import annotations
 from config.settings import (
     DEFAULT_LANGUAGE,
     RISK_GREEN,
+    RISK_ORANGE,
     RISK_RED,
     RISK_YELLOW,
     VALID_RISK_LEVELS,
@@ -12,38 +13,16 @@ from config.settings import (
 
 ADVICE_MESSAGES: dict[str, dict[str, str]] = {
     "en": {
-        RISK_GREEN: (
-            "Low heat stress risk. Maintain normal routine: ensure clean, cool drinking water "
-            "and adequate shade are always available, and keep shed ventilation open."
-        ),
-        RISK_YELLOW: (
-            "Moderate heat stress risk. Move animals to shaded, well-ventilated areas. "
-            "Provide plenty of cool drinking water, shift feeding to cooler morning and evening "
-            "hours, and turn on fans or foggers if available."
-        ),
-        RISK_RED: (
-            "High / Emergency heat stress risk! Immediately move animals into deep shade, "
-            "run fans and water sprinklers/mist cooling, wet the body (especially neck and flanks) "
-            "with cool water, and offer cool water with electrolytes. "
-            "Call a veterinarian immediately if panting or high fever persists."
-        ),
+        RISK_GREEN: ("Low risk. Keep clean cool water and shade ready."),
+        RISK_YELLOW: ("Mild heat stress. Move to shade, give cool water, feed at cool hours."),
+        RISK_ORANGE: ("Possible heat-stress signs. Cool with water and fans, call vet if needed."),
+        RISK_RED: ("Urgent heat-stress signs! Cool now with water, do not move, call vet 1962."),
     },
     "mr": {
-        RISK_GREEN: (
-            "उष्णतेचा ताण कमी आहे. नियमित व्यवस्थापन सुरू ठेवा: जनावरांना स्वच्छ व थंड पिण्याचे पाणी, "
-            "पुरेशी सावली आणि गोठ्यात मोकळी हवा खेळती राहील याची खात्री करा."
-        ),
-        RISK_YELLOW: (
-            "मध्यम उष्णतेचा ताण आहे. जनावरांना सावलीत आणि हवेशीर गोठ्यात ठेवा. "
-            "भरपूर थंड पिण्याचे पाणी द्या, चारा व खुराक सकाळी किंवा संध्याकाळी थंड वेळेत द्या, "
-            "आणि उपलब्ध असल्यास पंखे किंवा फॉगर सुरू करा."
-        ),
-        RISK_RED: (
-            "अतिउच्च / आणीबाणीचा उष्णतेचा ताण! तात्काळ जनावरांना दाट सावलीत हलवा, "
-            "पंखे आणि पाण्याचे फवारे/स्प्रिंकलर सुरू करा, मान व अंगावर थंड पाणी टाका आणि "
-            "इलेक्ट्रोलाइट्ससह थंड पाणी द्या. धाप लागणे किंवा जास्त ताप कायम राहिल्यास "
-            "तात्काळ पशुवैद्यकांचा सल्ला घ्या."
-        ),
+        RISK_GREEN: ("धोका कमी आहे. थंड पाणी व सावली नेहमी उपलब्ध ठेवा."),
+        RISK_YELLOW: ("सौम्य उष्णतेचा ताण. सावलीत ठेवा, थंड पाणी द्या, सकाळी-संध्याकाळी चारा द्या."),
+        RISK_ORANGE: ("उष्णतेच्या ताणाची शक्यता. पाणी व पंख्याने थंडावा द्या, गरज असल्यास पशुवैद्यक बोलवा."),
+        RISK_RED: ("तातडीचे उष्णतेचे लक्षण! थंड पाण्याने भिजवा, जनावर हलवू नका, १९६२ वर पशुवैद्यक बोलवा."),
     },
 }
 

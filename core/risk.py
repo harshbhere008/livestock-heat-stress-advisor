@@ -1,4 +1,4 @@
-"""Combined heat stress risk scoring and override rules."""
+"""Unified 4-level heat stress risk scoring, factor breakdown, and override rules."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from config.settings import (
     OVERRIDE_RESP_THRESHOLD,
     OVERRIDE_THI_LEVEL,
     RISK_GREEN,
+    RISK_ORANGE,
+    RISK_ORANGE_MIN_SCORE,
     RISK_RED,
     RISK_RED_MIN_SCORE,
     RISK_YELLOW,
@@ -19,6 +21,7 @@ from config.settings import (
     THI_LEVEL_LABELS,
     WATER_ACCESS_POINTS,
 )
+from core.physiology import physio_points
 
 
 def env_management_points(
@@ -66,7 +69,7 @@ def final_risk(
     body_temp: float,
     extra_points: int = 0,
 ) -> tuple[str, int]:
-    """Compute final (risk_level, total_score) from THI, physiology, management, and overrides."""
+    """Compute 4-level (risk_level, total_score) from THI, physiology, management, and overrides."""
     if thi_lvl not in THI_LEVEL_LABELS:
         raise ValueError(f"THI level must be in {tuple(THI_LEVEL_LABELS)}, got {thi_lvl!r}.")
     if points < 0:
@@ -87,6 +90,72 @@ def final_risk(
     )
     if is_override or score >= RISK_RED_MIN_SCORE:
         return RISK_RED, score
+    if score >= RISK_ORANGE_MIN_SCORE:
+        return RISK_ORANGE, score
     if score >= RISK_YELLOW_MIN_SCORE:
         return RISK_YELLOW, score
     return RISK_GREEN, score
+
+
+def assess_heat_stress(
+    *,
+    thi_lvl: int,
+    resp: float = 30.0,
+    body_temp: float = 38.5,
+    feed_drop: float = 0.0,
+    milk_drop: float = 0.0,
+    water_access: str = "adequate",
+    shelter: str = "shaded and ventilated",
+    signs: list[str] | tuple[str, ...] | None = None,
+) -> dict[str, object]:
+    """
+    Single unified risk function used across Live Advisory, Fertility, Marketplace, and Playbook.
+
+    Combines THI level, physiological indicators, water access, shelter, and observed signs
+    into a 4-level verdict (GREEN / YELLOW / ORANGE / RED) with a transparent factor breakdown.
+    """
+    if thi_lvl not in THI_LEVEL_LABELS:
+        raise ValueError(f"THI level must be in {tuple(THI_LEVEL_LABELS)}, got {thi_lvl!r}.")
+
+    phys_pts, phys_notes = physio_points(resp, body_temp, feed_drop, milk_drop)
+    mgmt_pts, mgmt_notes = env_management_points(water_access, shelter, signs)
+    risk, score = final_risk(
+        thi_lvl=thi_lvl,
+        points=phys_pts,
+        resp=resp,
+        body_temp=body_temp,
+        extra_points=mgmt_pts,
+    )
+
+    breakdown: list[dict[str, object]] = [
+        {
+            "factor": f"Weather THI Level ({THI_LEVEL_LABELS[thi_lvl]})",
+            "points": thi_lvl,
+        }
+    ]
+    for note in phys_notes:
+        breakdown.append({"factor": note, "points": "included in physiology"})
+    if phys_pts > 0:
+        breakdown.append({"factor": "Physiological indicators subtotal", "points": phys_pts})
+    for note in mgmt_notes:
+        breakdown.append({"factor": note, "points": "included in care/signs"})
+    if mgmt_pts > 0:
+        breakdown.append({"factor": "Water, shelter & signs subtotal", "points": mgmt_pts})
+
+    override_reasons: list[str] = []
+    if resp > OVERRIDE_RESP_THRESHOLD:
+        override_reasons.append(f"Respiration > {OVERRIDE_RESP_THRESHOLD:g} breaths/min")
+    if body_temp > OVERRIDE_BODY_TEMP_THRESHOLD:
+        override_reasons.append(f"Body temperature > {OVERRIDE_BODY_TEMP_THRESHOLD:.1f} °C")
+    if thi_lvl == OVERRIDE_THI_LEVEL:
+        override_reasons.append("Emergency THI level (4)")
+
+    return {
+        "risk": risk,
+        "score": score,
+        "phys_points": phys_pts,
+        "mgmt_points": mgmt_pts,
+        "notes": [*phys_notes, *mgmt_notes],
+        "breakdown": breakdown,
+        "override_reason": "; ".join(override_reasons) if override_reasons else None,
+    }

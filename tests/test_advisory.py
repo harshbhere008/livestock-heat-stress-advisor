@@ -27,8 +27,8 @@ def test_marathi_differs_from_english_and_is_valid_unicode(risk: str) -> None:
 
 
 def test_red_advice_mentions_veterinarian() -> None:
-    """RED advice instructs the farmer to call a veterinarian."""
-    assert "veterinarian" in get_advice("RED", "en").lower()
+    """RED advice instructs the farmer to call a vet."""
+    assert "vet" in get_advice("RED", "en").lower()
 
 
 @pytest.mark.parametrize("risk", VALID_RISK_LEVELS)

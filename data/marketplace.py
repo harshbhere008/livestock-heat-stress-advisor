@@ -6,6 +6,7 @@ from config.settings import (
     OVERRIDE_BODY_TEMP_THRESHOLD,
     OVERRIDE_RESP_THRESHOLD,
     RISK_GREEN,
+    RISK_ORANGE,
     RISK_RED,
     RISK_YELLOW,
     VALID_RISK_LEVELS,
@@ -205,9 +206,9 @@ def match_emergency_supply(
         "Cooling & Equipment Buyers/Sellers",
         "Veterinary & AI Services",
     ]
-    if feed_drop_pct > 10.0 or risk_level == RISK_RED:
+    if feed_drop_pct > 10.0 or risk_level in (RISK_ORANGE, RISK_RED):
         target_categories.insert(0, "Fodder & Feed Sellers")
-    if risk_level == RISK_RED:
+    if risk_level in (RISK_ORANGE, RISK_RED):
         target_categories.append("Milk Chilling / Collection Buyers")
 
     matches: list[dict[str, object]] = []
@@ -262,12 +263,12 @@ def validate_livestock_trade(
             ),
         }
 
-    if risk_level == RISK_YELLOW:
+    if risk_level in (RISK_YELLOW, RISK_ORANGE):
         return {
             "allowed": True,
             "status": "CAUTION",
             "message": (
-                "Moderate heat stress: avoid midday transport; move only early morning or night "
+                "Heat stress caution: avoid midday transport; move only early morning or night "
                 "with drinking water available."
             ),
         }

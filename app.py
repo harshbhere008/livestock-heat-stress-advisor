@@ -13,13 +13,13 @@ from advisory.messages import (
 from config.settings import (
     DEFAULT_COOLING_COST_INR,
     DEFAULT_MILK_PRICE_INR,
+    RISK_ORANGE,
     RISK_RED,
     SPECIES_PROFILES,
 )
 from core.economics import estimate_loss, intervention_roi
 from core.fertility import estrus_alert_window, fertility_risk
-from core.physiology import physio_points
-from core.risk import env_management_points, final_risk
+from core.risk import assess_heat_stress
 from data.sensor_interface import get_readings_with_status
 from ui.components import (
     compute_thi_summary,
@@ -31,6 +31,7 @@ from ui.components import (
     render_fertility_and_economics,
     render_footer,
     render_risk_result,
+    render_verdict_card,
 )
 from ui.history import render_history, render_log_history_page
 from ui.marketplace import render_marketplace_tab
@@ -38,7 +39,7 @@ from ui.sidebar import render_sidebar
 
 
 def main() -> None:
-    """Wire together sidebar, data acquisition, core scoring, advisory, and UI."""
+    """Wire together sidebar, data acquisition, unified risk scoring, advisory, and UI."""
     st.set_page_config(
         page_title="Livestock Heat Stress Advisory",
         page_icon="🐄",
@@ -64,8 +65,10 @@ def main() -> None:
         sim_scenario=sidebar.sim_scenario,
     )
     summary = compute_thi_summary(readings_df)
+    thi_lvl = int(summary["current_lvl"])
 
     with tab_advisory:
+        verdict_placeholder = st.container()
         render_dashboard(summary, fallback_warning)
 
         animal_id, status = render_animal_tag_and_status()
@@ -83,28 +86,38 @@ def main() -> None:
         else:
             resp, body_temp, feed_drop, milk_drop = render_animal_inputs()
 
-        thi_lvl = int(summary["current_lvl"])
-        points, notes = physio_points(resp, body_temp, feed_drop, milk_drop)
-        mgmt_points, mgmt_notes = env_management_points(
+        assessment = assess_heat_stress(
+            thi_lvl=thi_lvl,
+            resp=resp,
+            body_temp=body_temp,
+            feed_drop=feed_drop,
+            milk_drop=milk_drop,
             water_access=water_access,
             shelter=shelter,
             signs=signs,
         )
-        risk, score = final_risk(
-            thi_lvl=thi_lvl,
-            points=points,
-            resp=resp,
-            body_temp=body_temp,
-            extra_points=mgmt_points,
-        )
+        risk = str(assessment["risk"])
+        score = int(assessment["score"])  # type: ignore[arg-type]
+        all_notes: list[str] = assessment["notes"]  # type: ignore[assignment]
+        breakdown: list[dict[str, object]] = assessment["breakdown"]  # type: ignore[assignment]
+        override_reason: str | None = assessment["override_reason"]  # type: ignore[assignment]
+
         advice = get_advice(risk, sidebar.lang)
-        all_notes = [*notes, *mgmt_notes]
+
+        with verdict_placeholder:
+            render_verdict_card(
+                risk=risk,
+                score=score,
+                advice=advice,
+                breakdown=breakdown,
+                override_reason=override_reason,
+            )
 
         render_risk_result(risk=risk, score=score, advice=advice, notes=all_notes)
-        if risk == RISK_RED:
+        if risk in (RISK_ORANGE, RISK_RED):
             st.error(get_vet_escalation_message(sidebar.lang))
 
-        fert = fertility_risk(thi_lvl, body_temp, resp, status=status)
+        fert = fertility_risk(thi_lvl, body_temp, resp, status=status, animal_risk=risk)
         estrus_windows = estrus_alert_window(readings_df)
         baseline_yield = float(SPECIES_PROFILES[species]["baseline_yield_l"])
         econ_loss = estimate_loss(
