@@ -104,8 +104,7 @@ def render_easy_mode_inputs(lang: str) -> tuple[list[str], str, str]:
                     st.session_state["easy_signs"].append(s)
             st.success(f"Detected signs: {', '.join(detected)}")
 
-    # Big picture sign cards
-    st.markdown('<div class="easy-card-grid">', unsafe_allow_html=True)
+    # Big picture sign cards (no split <div> wrappers so Streamlit never renders literal </div>)
     s_cols = st.columns(2)
     selected_signs: list[str] = list(st.session_state["easy_signs"])
     for idx, (sign_key, emoji, msg_id) in enumerate(EASY_SIGN_CARDS):
@@ -152,7 +151,6 @@ def render_easy_mode_inputs(lang: str) -> tuple[list[str], str, str]:
         ):
             st.session_state["easy_shade"] = val
             st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
 
     return (
         list(st.session_state["easy_signs"]),

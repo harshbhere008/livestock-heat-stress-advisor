@@ -1,0 +1,16 @@
+{
+  "name": "Livestock Heat Stress Advisory",
+  "short_name": "HeatAdvisory",
+  "description": "Multilingual, offline-capable livestock heat-stress observation and advisory tool (PS-19).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#2E7D32",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

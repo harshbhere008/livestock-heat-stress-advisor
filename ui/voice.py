@@ -204,8 +204,9 @@ def render_voice_input_widget(
                     status.textContent = "Heard: " + text + " (paste or tap cards below)";
                     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {{}});
                 }};
-                rec.onerror = () => {{
-                    status.textContent = "Mic error; tap picture cards below.";
+                rec.onerror = (ev) => {{
+                    const reason = (ev && ev.error) ? ev.error : "unavailable";
+                    status.textContent = "Voice (" + reason + "); tap cards below.";
                 }};
                 rec.start();
             }};
