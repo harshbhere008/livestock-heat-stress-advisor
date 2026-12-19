@@ -65,9 +65,8 @@ def main() -> None:
     )
 
     sidebar = render_sidebar()
-    lang = render_language_picker()
-    if sidebar.lang != lang:
-        lang = sidebar.lang
+    render_language_picker()
+    lang = sidebar.lang
 
     inject_custom_css(
         easy_mode=not sidebar.detailed_mode,

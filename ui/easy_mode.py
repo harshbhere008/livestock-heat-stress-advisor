@@ -56,6 +56,7 @@ def render_language_picker() -> str:
                 use_container_width=True,
             ):
                 st.session_state["lang"] = code
+                st.session_state["language_select"] = code
                 st.session_state["speak_lang_name"] = (meta["name"], code)
                 st.rerun()
 
@@ -74,6 +75,7 @@ def render_language_picker() -> str:
             except Exception:
                 detected = "en"
             st.session_state["lang"] = detected
+            st.session_state["language_select"] = detected
             st.rerun()
 
         if c_speak.button(
