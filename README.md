@@ -6,10 +6,12 @@ A software-only Streamlit decision-support app that combines live weather foreca
 
 - **Real-time & Forecast THI**: Fetches hourly temperature and relative humidity from Open-Meteo (`Asia/Kolkata`) with a 30-minute cache and automatic offline sample-data fallback.
 - **Early Warning Alerts**: Warns farmers when forecast THI in the next 24 hours reaches Moderate stress or worse while current conditions are lower.
-- **Physiological Scoring & Safety Overrides**: Scores respiration rate, body temperature, feed intake drop, and milk yield drop, with automatic `RED` overrides for critical thresholds.
-- **Multilingual Advisory**: Practical management advice in English (`en`) and Marathi (`mr`).
-- **Session History & CSV Export**: Save observations during a session and download them as CSV.
-- **Hardware-Ready Abstraction**: `data/sensor_interface.py` isolates data sources so a DHT22/ESP32 sensor can replace the weather API without changing `core/` or `ui/`.
+- **Physiological Scoring & Safety Overrides**: Scores respiration rate, body temperature, feed intake drop, milk yield drop, water access, shelter quality, and species-specific behavioral signs, with automatic `RED` overrides for critical thresholds.
+- **Fertility & Economic Loss Engine**: Estimates conception-rate drop by physiological status (Pregnant/Lactating/Dry/Heifer), detects cool-hour (`THI < 72`) AI windows, and calculates daily/monthly milk revenue loss (INR) and cooling ROI.
+- **Herd Log & Vet Escalation**: Saves observations per Animal ID to SQLite (`observations.db`), summarizes herd `GREEN/YELLOW/RED` counts, and exports a plain-text Veterinary Escalation Report.
+- **Privacy-Conscious Marketplace & Relief**: Connects farmers to local fodder/feed sellers, cooling equipment, veterinary/AI services, milk chillers, and livestock markets with masked contacts and ethical transport blocks on `RED` risk.
+- **ESP32/DHT22 Sensor Simulator**: Built-in hardware payload parser (`parse_esp32_payload`) and demo stream simulator (`simulate_dht22_esp32_readings`) ready for real ESP32+DHT22 integration.
+- **Multilingual Advisory & Playbook**: Dynamic Action Playbook and advice in English (`en`) and Marathi (`mr`), plus judge-friendly Demo Scenarios.
 
 ## Folder Structure
 
@@ -65,11 +67,24 @@ ruff format --check .
 
 ## Future DHT22 / ESP32 Hardware Upgrade
 
-All environmental data enters through `get_readings()` / `get_readings_with_status()` in `data/sensor_interface.py`. To integrate a real DHT22 temperature/humidity sensor connected to an ESP32:
+All environmental data enters through `get_readings()` / `get_readings_with_status()` in `data/sensor_interface.py`, which already includes `parse_esp32_payload()` and `simulate_dht22_esp32_readings()`.
 
-1. Implement `_read_dht22_esp32_stub()` in `data/sensor_interface.py` to read from your ESP32 (via `pyserial`, a local HTTP endpoint, or an MQTT subscriber).
+Expected ESP32 JSON payload schema:
+```json
+{
+  "device_id": "ESP32-SHED-01",
+  "temp_c": 37.5,
+  "rh": 55.0,
+  "resp_rate": 62.0,
+  "body_temp_c": 39.8,
+  "timestamp": "2026-05-10T14:00:00+05:30"
+}
+```
+
+To connect physical hardware without touching `core/` or `ui/`:
+1. Implement `_read_dht22_esp32_stub()` in `data/sensor_interface.py` to read payloads via `pyserial`, HTTP, or MQTT and validate them with `parse_esp32_payload()`.
 2. Return a `pandas.DataFrame` with columns `["time", "temp", "rh"]` (`datetime64[ns, Asia/Kolkata]`, `float64`, `float64`).
-3. Pass `source="sensor"` in `app.py` (or add a sidebar toggle). Neither `core/` nor `ui/` requires any changes.
+3. Select `source="sensor"` in `app.py`.
 
 ## Limitations
 

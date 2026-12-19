@@ -17,9 +17,12 @@ APP_PATH = str(Path(__file__).resolve().parent.parent / "app.py")
 
 
 @pytest.fixture(autouse=True)
-def _clear_cache() -> None:
-    """Clear weather cache before each UI test."""
+def _clear_cache_and_db(tmp_path: Path, mocker) -> None:
+    """Clear weather cache and isolate SQLite observation DB per UI test."""
     clear_weather_cache()
+    test_db = tmp_path / "ui_test_obs.db"
+    mocker.patch("ui.history.OBSERVATIONS_DB_PATH", test_db)
+    mocker.patch("data.observation_log.OBSERVATIONS_DB_PATH", test_db)
 
 
 def _make_hourly_payload(temps: list[float], rhs: list[float]) -> dict:
@@ -78,7 +81,7 @@ def test_first_load_success_no_exceptions(mocker) -> None:
     _mock_api_success(mocker, [28.0, 32.0, 35.0], [50.0, 45.0, 40.0])
     at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
-    assert len(at.metric) == 4
+    assert len(at.metric) == 10
 
 
 def test_api_failure_shows_fallback_warning_and_renders(mocker) -> None:
@@ -90,7 +93,7 @@ def test_api_failure_shows_fallback_warning_and_renders(mocker) -> None:
     at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
     assert any("offline sample data" in w.value.lower() for w in at.warning)
-    assert len(at.metric) == 4
+    assert len(at.metric) == 10
 
 
 @pytest.mark.parametrize(
@@ -180,3 +183,41 @@ def test_early_warning_appears_only_when_peak_exceeds_current_and_is_moderate(mo
     at_no_warn = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at_no_warn.exception
     assert not any("early warning" in w.value.lower() for w in at_no_warn.warning)
+
+
+def test_water_shelter_and_signs_feed_into_risk_score(mocker) -> None:
+    """Water access, shelter quality, and behavioral signs transparently increase risk score."""
+    _mock_api_success(mocker, [28.0, 28.0], [50.0, 50.0])  # THI=75.69 -> level 1
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+
+    at.selectbox(key="species_select").select("buffalo").run()
+    at.selectbox(key="water_access_select").select("none").run()  # +2
+    at.selectbox(key="shelter_select").select("partial").run()  # +1
+    at.checkbox(key="sign_panting").check().run()  # +1
+
+    md_text = _markdown_text(at)
+    # THI level 1 + water(2) + shelter(1) + panting(1) = 5 (YELLOW)
+    assert "(YELLOW)" in md_text
+    assert "Combined Risk Score: 5" in md_text
+    assert "Water access: none (+2)" in md_text
+    assert "Shelter: partial (+1)" in md_text
+    assert "Observed sign: panting (+1)" in md_text
+
+
+def test_demo_scenarios_and_esp32_simulator_in_ui(mocker) -> None:
+    """Quick-select Demo Scenarios C and D (ESP32 simulator) render without error."""
+    _mock_api_success(mocker, [28.0, 28.0], [50.0, 50.0])
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+
+    at.sidebar.selectbox(key="demo_scenario_select").select(
+        "Scenario C: Severe Heat Emergency + Fertility Alert (40°C, 60% RH)"
+    ).run()
+    assert not at.exception
+    assert "(RED)" in _markdown_text(at)
+    assert any("1962" in err.value for err in at.error)
+
+    at.sidebar.selectbox(key="demo_scenario_select").select(
+        "Scenario D: ESP32 Heatwave Simulator"
+    ).run()
+    assert not at.exception
+    assert any("ESP32 Connected" in s.value for s in at.sidebar.success)

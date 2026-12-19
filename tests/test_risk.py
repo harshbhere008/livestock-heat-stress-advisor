@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from core.risk import final_risk
+from core.risk import env_management_points, final_risk
 
 
 @pytest.mark.parametrize(
@@ -67,3 +67,32 @@ def test_final_risk_invalid_inputs(
     """Invalid risk inputs raise ValueError."""
     with pytest.raises(ValueError):
         final_risk(thi_lvl=thi_lvl, points=points, resp=resp, body_temp=body_temp)
+
+
+def test_env_management_points_scoring() -> None:
+    """Water access, shelter, and behavioral signs contribute transparent points."""
+    pts, notes = env_management_points(
+        water_access="limited",
+        shelter="none",
+        signs=["panting", "shade-seeking"],
+    )
+    assert pts == 1 + 2 + 2
+    assert len(notes) == 4
+
+    risk, score = final_risk(thi_lvl=1, points=0, resp=30, body_temp=38.5, extra_points=pts)
+    assert score == 6
+    assert risk == "RED"
+
+
+@pytest.mark.parametrize(
+    ("water", "shelter", "signs"),
+    [
+        ("bad", "partial", []),
+        ("adequate", "bad", []),
+        ("adequate", "partial", ["bad-sign"]),
+    ],
+)
+def test_env_management_points_invalid_inputs(water: str, shelter: str, signs: list[str]) -> None:
+    """Invalid management or sign values raise ValueError."""
+    with pytest.raises(ValueError):
+        env_management_points(water_access=water, shelter=shelter, signs=signs)

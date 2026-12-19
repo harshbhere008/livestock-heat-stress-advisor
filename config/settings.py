@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+# --- Paths ---
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+OBSERVATIONS_DB_PATH = PROJECT_ROOT / "observations.db"
+
 # --- Timezone & Locations ---
 APP_TIMEZONE = "Asia/Kolkata"
 
@@ -114,3 +120,129 @@ SUPPORTED_LANGUAGES: dict[str, str] = {
     "en": "English",
     "mr": "मराठी (Marathi)",
 }
+
+# --- Phase 9: Species, Behavioral Signs, Water & Shelter ---
+SUPPORTED_SPECIES: tuple[str, ...] = ("cow", "buffalo", "goat", "sheep", "poultry")
+
+SPECIES_LABELS: dict[str, str] = {
+    "cow": "Cow",
+    "buffalo": "Buffalo",
+    "goat": "Goat",
+    "sheep": "Sheep",
+    "poultry": "Poultry",
+}
+
+SPECIES_SIGNS: dict[str, tuple[str, ...]] = {
+    "cow": (
+        "panting",
+        "drooling",
+        "shade-seeking",
+        "reduced feed",
+        "reduced milk or eggs",
+        "lethargy",
+    ),
+    "buffalo": (
+        "panting",
+        "drooling",
+        "shade-seeking",
+        "reduced feed",
+        "reduced milk or eggs",
+        "lethargy",
+    ),
+    "goat": (
+        "panting",
+        "drooling",
+        "shade-seeking",
+        "reduced feed",
+        "reduced milk or eggs",
+        "lethargy",
+    ),
+    "sheep": (
+        "panting",
+        "drooling",
+        "shade-seeking",
+        "reduced feed",
+        "lethargy",
+    ),
+    "poultry": (
+        "panting",
+        "shade-seeking",
+        "reduced feed",
+        "reduced milk or eggs",
+        "lethargy",
+    ),
+}
+
+SIGN_LABELS: dict[str, str] = {
+    "panting": "Panting / rapid open-mouth breathing",
+    "drooling": "Excessive drooling",
+    "shade-seeking": "Shade-seeking / crowding near water",
+    "reduced feed": "Reduced feed intake",
+    "reduced milk or eggs": "Reduced milk yield or egg production",
+    "lethargy": "Lethargy / weakness",
+}
+
+WATER_ACCESS_POINTS: dict[str, int] = {
+    "adequate": 0,
+    "limited": 1,
+    "none": 2,
+}
+
+SHELTER_POINTS: dict[str, int] = {
+    "shaded and ventilated": 0,
+    "partial": 1,
+    "none": 2,
+}
+
+BEHAVIORAL_SIGN_POINT = 1
+
+# --- Phase 10: Fertility Risk & Estrus Window ---
+FERTILITY_MILD_THI_LEVEL = 1
+FERTILITY_MOD_THI_LEVEL = 2
+FERTILITY_CRITICAL_THI_LEVEL = 3
+FERTILITY_HIGH_BODY_TEMP = 39.7
+FERTILITY_MOD_BODY_TEMP = 39.3
+FERTILITY_MOD_RESP_RATE = 60.0
+ESTRUS_OPTIMAL_THI_MAX = 72.0
+ESTRUS_LOOKAHEAD_HOURS = 72
+
+CONCEPTION_DROP_LOW_PCT = 0.0
+CONCEPTION_DROP_MOD_PCT = 15.0
+CONCEPTION_DROP_HIGH_PCT = 30.0
+CONCEPTION_DROP_CRITICAL_PCT = 45.0
+CONCEPTION_DROP_EXTREME_PCT = 55.0
+
+# --- Phase 10: Economic Loss & Species Profiles ---
+DEFAULT_MILK_YIELD_L = 12.0
+DEFAULT_MILK_PRICE_INR = 45.0
+DAILY_FEED_COST_INR = 220.0
+CONCEPTION_DROP_COST_INR = 3500.0
+REPLACEMENT_COST_INR = 65000.0
+DAYS_PER_MONTH = 30
+DEFAULT_COOLING_COST_INR = 150.0
+
+ECONOMIC_RECOVERY_RATE_BY_RISK: dict[str, float] = {
+    "GREEN": 0.0,
+    "YELLOW": 0.50,
+    "RED": 0.70,
+}
+
+SPECIES_PROFILES: dict[str, dict[str, float | str]] = {
+    "cow": {"label": "Cow (Dairy)", "thi_offset": 0.0, "baseline_yield_l": 12.0},
+    "buffalo": {"label": "Buffalo", "thi_offset": 1.5, "baseline_yield_l": 9.0},
+    "goat": {"label": "Goat", "thi_offset": -2.0, "baseline_yield_l": 2.5},
+    "sheep": {"label": "Sheep", "thi_offset": -2.0, "baseline_yield_l": 1.0},
+    "poultry": {"label": "Poultry", "thi_offset": 2.0, "baseline_yield_l": 0.0},
+}
+
+# --- Phase 12: Animal Physiological Status ---
+ANIMAL_STATUSES: tuple[str, ...] = ("Lactating", "Pregnant", "Dry", "Heifer")
+
+STATUS_FERTILITY_EXTRA_DROP: dict[str, float] = {
+    "Pregnant": 10.0,
+    "Lactating": 5.0,
+    "Dry": 0.0,
+    "Heifer": 0.0,
+}
+
+DEFAULT_VET_HELPLINE = "+91-1962"

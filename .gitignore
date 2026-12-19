@@ -6,5 +6,6 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+*.db
 .DS_Store
 Thumbs.db
