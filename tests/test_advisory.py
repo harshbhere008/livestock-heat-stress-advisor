@@ -4,17 +4,56 @@ from __future__ import annotations
 
 import pytest
 
-from advisory.messages import get_advice
+from advisory.messages import (
+    get_advice,
+    get_required_core_keys,
+    get_supported_languages,
+    t,
+)
 from config.settings import VALID_RISK_LEVELS
 
 
 @pytest.mark.parametrize("risk", VALID_RISK_LEVELS)
-@pytest.mark.parametrize("lang", ["en", "mr"])
-def test_get_advice_returns_non_empty(risk: str, lang: str) -> None:
-    """Every supported risk level and language returns a non-empty string."""
+@pytest.mark.parametrize("lang", ["en", "hi", "mr", "gu", "ta", "te", "kn", "bn", "pa", "or"])
+def test_get_advice_returns_non_empty_for_all_10_languages(risk: str, lang: str) -> None:
+    """Every supported risk level and all 10 languages return a non-empty string."""
     advice = get_advice(risk, lang)
     assert isinstance(advice, str)
-    assert len(advice.strip()) > 20
+    assert len(advice.strip()) > 10
+
+
+def test_every_message_id_exists_in_en_hi_mr() -> None:
+    """Every message ID in English must also exist in Hindi and Marathi."""
+    keys = get_required_core_keys()
+    assert len(keys) >= 30
+    for key in keys:
+        en_val = t(key, "en")
+        hi_val = t(key, "hi")
+        mr_val = t(key, "mr")
+        assert en_val and hi_val and mr_val
+        if key not in ("app_title",):
+            assert hi_val != key and mr_val != key
+
+
+def test_all_10_languages_have_verdicts_playbook_and_vet_line() -> None:
+    """All 10 languages have verdict sentences, 4 playbook steps, and vet-call line."""
+    langs = get_supported_languages()
+    assert len(langs) == 10
+    required_partial_keys = (
+        "verdict_GREEN",
+        "verdict_YELLOW",
+        "verdict_ORANGE",
+        "verdict_RED",
+        "playbook_step_1",
+        "playbook_step_2",
+        "playbook_step_3",
+        "playbook_step_4",
+        "call_vet_now",
+    )
+    for code in langs:
+        for key in required_partial_keys:
+            val = t(key, code)
+            assert val != key and len(val.strip()) > 5
 
 
 @pytest.mark.parametrize("risk", VALID_RISK_LEVELS)

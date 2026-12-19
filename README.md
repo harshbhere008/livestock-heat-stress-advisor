@@ -11,7 +11,8 @@ A software-only Streamlit decision-support app that combines live weather foreca
 - **Herd Log & Vet Escalation**: Saves observations per Animal ID to SQLite (`observations.db`), summarizes herd `GREEN/YELLOW/RED` counts, and exports a plain-text Veterinary Escalation Report.
 - **Privacy-Conscious Marketplace & Relief**: Connects farmers to local fodder/feed sellers, cooling equipment, veterinary/AI services, milk chillers, and livestock markets with masked contacts and ethical transport blocks on `RED` risk.
 - **ESP32/DHT22 Sensor Simulator**: Built-in hardware payload parser (`parse_esp32_payload`) and demo stream simulator (`simulate_dht22_esp32_readings`) ready for real ESP32+DHT22 integration.
-- **Multilingual Advisory & Playbook**: Dynamic Action Playbook and advice in English (`en`) and Marathi (`mr`), plus judge-friendly Demo Scenarios.
+- **Multilingual Advisory & Playbook**: Dynamic Action Playbook and advice in 10 Indian languages (`en`, `hi`, `mr`, `gu`, `ta`, `te`, `kn`, `bn`, `pa`, `or`), plus judge-friendly Demo Scenarios.
+  > **Note:** Translations must be checked by native speakers / vet staff before field use.
 
 ## Folder Structure
 

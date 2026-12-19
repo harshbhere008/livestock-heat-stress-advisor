@@ -120,7 +120,15 @@ MILK_DROP_DEFAULT = 0
 DEFAULT_LANGUAGE = "en"
 SUPPORTED_LANGUAGES: dict[str, str] = {
     "en": "English",
-    "mr": "मराठी (Marathi)",
+    "hi": "हिंदी",
+    "mr": "मराठी",
+    "gu": "ગુજરાતી",
+    "ta": "தமிழ்",
+    "te": "తెలుగు",
+    "kn": "ಕನ್ನಡ",
+    "bn": "বাংলা",
+    "pa": "ਪੰਜਾਬੀ",
+    "or": "ଓଡ଼ିଆ",
 }
 
 # --- Phase 9: Species, Behavioral Signs, Water & Shelter ---
