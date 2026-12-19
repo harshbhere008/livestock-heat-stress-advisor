@@ -7,15 +7,17 @@ import pytest
 import requests
 
 from config.settings import APP_TIMEZONE, LOCATIONS, SAMPLE_HOURS
+from data.demo_data import load_demo_observations
 from data.sample_data import generate_sample_data
-from data.sensor_interface import get_readings, get_readings_with_status
+from data.sensor_interface import get_readings, get_readings_with_status, parse_csv_readings
 from data.weather_api import WeatherAPIError, clear_weather_cache, get_weather
 
 
 @pytest.fixture(autouse=True)
-def _reset_cache() -> None:
-    """Ensure each test starts with an empty weather cache."""
+def _reset_cache(tmp_path, mocker) -> None:
+    """Ensure each test starts with an empty weather cache and isolated disk cache."""
     clear_weather_cache()
+    mocker.patch("data.weather_api.DISK_CACHE_PATH", tmp_path / "weather_cache.json")
 
 
 def _mock_open_meteo_payload() -> dict:
@@ -175,3 +177,17 @@ def test_live_open_meteo_nagpur() -> None:
         pytest.skip(f"Live Open-Meteo API unavailable: {exc}")
     assert not df.empty
     assert list(df.columns) == ["time", "temp", "rh"]
+
+
+def test_parse_csv_readings_and_demo_data(tmp_path) -> None:
+    """CSV adapter parses valid sensor CSVs and load_demo_observations seeds 5 rows."""
+    csv_file = tmp_path / "sensor.csv"
+    csv_file.write_text("time,temp,rh\n2026-05-10 10:00,34.5,52.0\n", encoding="utf-8")
+    df = parse_csv_readings(csv_file)
+    assert list(df.columns) == ["time", "temp", "rh"]
+    assert len(df) == 1
+
+    demo_db = tmp_path / "demo.db"
+    rows = load_demo_observations(db_path=demo_db)
+    assert len(rows) == 5
+    assert {r["risk"] for r in rows} == {"GREEN", "YELLOW", "ORANGE", "RED"}

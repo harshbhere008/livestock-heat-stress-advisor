@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from typing import Any
 
@@ -10,6 +11,7 @@ import requests
 
 from config.settings import (
     APP_TIMEZONE,
+    PROJECT_ROOT,
     WEATHER_API_URL,
     WEATHER_CACHE_TTL_SECONDS,
     WEATHER_FORECAST_DAYS,
@@ -17,6 +19,8 @@ from config.settings import (
     WEATHER_PAST_DAYS,
     WEATHER_TIMEOUT_SECONDS,
 )
+
+DISK_CACHE_PATH = PROJECT_ROOT / ".weather_cache.json"
 
 
 class WeatherAPIError(RuntimeError):
@@ -113,4 +117,24 @@ def get_weather(lat: float, lon: float) -> pd.DataFrame:
 
     df = _parse_weather_payload(payload)
     _WEATHER_CACHE[cache_key] = (now, df)
+    try:
+        saved_at = pd.Timestamp.now(tz=APP_TIMEZONE).strftime("%Y-%m-%d %H:%M")
+        DISK_CACHE_PATH.write_text(
+            json.dumps({"saved_at": saved_at, "payload": payload}),
+            encoding="utf-8",
+        )
+    except OSError:
+        pass
     return df.copy()
+
+
+def load_last_cached_weather() -> tuple[pd.DataFrame, str] | None:
+    """Return (df, saved_at) from disk cache if available, else None."""
+    if not DISK_CACHE_PATH.exists():
+        return None
+    try:
+        raw = json.loads(DISK_CACHE_PATH.read_text(encoding="utf-8"))
+        df = _parse_weather_payload(raw["payload"])
+        return df, str(raw.get("saved_at", "earlier"))
+    except Exception:
+        return None

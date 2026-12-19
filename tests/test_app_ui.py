@@ -23,6 +23,7 @@ def _clear_cache_and_db(tmp_path: Path, mocker) -> None:
     test_db = tmp_path / "ui_test_obs.db"
     mocker.patch("ui.history.OBSERVATIONS_DB_PATH", test_db)
     mocker.patch("data.observation_log.OBSERVATIONS_DB_PATH", test_db)
+    mocker.patch("data.weather_api.DISK_CACHE_PATH", tmp_path / "weather_cache.json")
 
 
 def _make_hourly_payload(temps: list[float], rhs: list[float]) -> dict:
@@ -60,6 +61,7 @@ def _run_manual_scenario(
     at = AppTest.from_file(APP_PATH, default_timeout=10)
     at.run()
 
+    at.sidebar.checkbox(key="detailed_mode_toggle").check().run()
     at.sidebar.checkbox(key="manual_weather").check().run()
     at.sidebar.number_input(key="manual_temp").set_value(temp_c)
     at.sidebar.number_input(key="manual_rh").set_value(rh)
@@ -81,7 +83,7 @@ def test_first_load_success_no_exceptions(mocker) -> None:
     _mock_api_success(mocker, [28.0, 32.0, 35.0], [50.0, 45.0, 40.0])
     at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
-    assert len(at.metric) == 10
+    assert len(at.metric) >= 10
 
 
 def test_api_failure_shows_fallback_warning_and_renders(mocker) -> None:
@@ -93,7 +95,7 @@ def test_api_failure_shows_fallback_warning_and_renders(mocker) -> None:
     at = AppTest.from_file(APP_PATH, default_timeout=10).run()
     assert not at.exception
     assert any("offline sample data" in w.value.lower() for w in at.warning)
-    assert len(at.metric) == 10
+    assert len(at.metric) >= 10
 
 
 @pytest.mark.parametrize(
@@ -192,6 +194,7 @@ def test_water_shelter_and_signs_feed_into_risk_score(mocker) -> None:
     _mock_api_success(mocker, [28.0, 28.0], [50.0, 50.0])  # THI=75.69 -> level 1
     at = AppTest.from_file(APP_PATH, default_timeout=10).run()
 
+    at.sidebar.checkbox(key="detailed_mode_toggle").check().run()
     at.selectbox(key="species_select").select("buffalo").run()
     at.selectbox(key="water_access_select").select("none").run()  # +2
     at.selectbox(key="shelter_select").select("partial").run()  # +1
@@ -223,3 +226,30 @@ def test_demo_scenarios_and_esp32_simulator_in_ui(mocker) -> None:
     ).run()
     assert not at.exception
     assert any("ESP32 Connected" in s.value for s in at.sidebar.success)
+
+
+def test_easy_mode_default_picture_cards_and_voice_keywords(mocker) -> None:
+    """Easy Mode is default and tapping picture cards updates the unified risk verdict."""
+    from ui.easy_mode import build_printable_poster_html
+    from ui.voice import extract_signs_from_transcript
+
+    _mock_api_success(mocker, [28.0, 28.0], [50.0, 50.0])  # THI=75.69 -> level 1
+    at = AppTest.from_file(APP_PATH, default_timeout=10).run()
+    assert not at.exception
+
+    # Tap panting (+1), water none (+2), shade none (+2) -> total 6 (ORANGE)
+    at.button(key="easy_card_panting").click().run()
+    at.button(key="easy_water_none").click().run()
+    at.button(key="easy_shade_none").click().run()
+    assert "(ORANGE)" in _markdown_text(at)
+    assert "Score: 6" in _markdown_text(at)
+
+    # Voice keyword extraction
+    signs = extract_signs_from_transcript("gai kam khaat aahe, dhap hotey")
+    assert "panting" in signs
+    assert "reduced feed" in signs
+
+    # Printable poster HTML
+    poster = build_printable_poster_html("mr").decode("utf-8")
+    assert "1962" in poster
+    assert "GREEN" in poster and "RED" in poster

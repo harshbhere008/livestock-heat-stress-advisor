@@ -7,5 +7,7 @@ __pycache__/
 .coverage
 htmlcov/
 *.db
+.weather_cache.json
+.env
 .DS_Store
 Thumbs.db

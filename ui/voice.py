@@ -167,21 +167,27 @@ def play_risk_tone(risk_level: str) -> None:
     )
 
 
-def render_voice_input_widget(lang: str = "en") -> str:
+def render_voice_input_widget(
+    lang: str = "en",
+    *,
+    key: str = "voice_transcript_input",
+) -> str:
     """Render browser Web Speech API microphone widget + text fallback for low-literacy input."""
     bcp47 = _bcp47_for_lang(lang)
     components.html(
         f"""
         <div style="display:flex;align-items:center;gap:8px;font-family:sans-serif;">
-          <button id="micBtn" style="
+          <button id="micBtn_{key}" style="
             background:#2E7D32;color:#fff;border:none;border-radius:12px;
             padding:10px 16px;font-size:16px;font-weight:700;cursor:pointer;
           ">🎤 Start Mic</button>
-          <span id="micStatus" style="font-size:14px;color:#1F2933;">Tap mic and speak signs</span>
+          <span id="micStatus_{key}" style="font-size:14px;color:#1F2933;">
+            Tap mic &amp; speak
+          </span>
         </div>
         <script>
-        const btn = document.getElementById('micBtn');
-        const status = document.getElementById('micStatus');
+        const btn = document.getElementById('micBtn_{key}');
+        const status = document.getElementById('micStatus_{key}');
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) {{
             status.textContent = "Browser mic unavailable; tap picture cards below.";
@@ -212,5 +218,5 @@ def render_voice_input_widget(lang: str = "en") -> str:
         "Voice transcript (or type/paste what you heard)",
         value="",
         placeholder="e.g. gai kam khaat aahe, dhap hotey",
-        key="voice_transcript_input",
+        key=key,
     )

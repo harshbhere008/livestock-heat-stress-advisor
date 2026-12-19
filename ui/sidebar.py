@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import streamlit as st
 
+from advisory.messages import t
 from config.settings import (
     DEFAULT_LANGUAGE,
     DEFAULT_LOCATION,
@@ -18,6 +19,7 @@ from config.settings import (
     TEMP_MAX_C,
     TEMP_MIN_C,
 )
+from ui.easy_mode import build_printable_poster_html
 
 DEMO_SCENARIOS: dict[str, dict[str, object] | None] = {
     "None (Use Live / Custom Inputs)": None,
@@ -87,19 +89,67 @@ class SidebarState:
     manual_rh: float
     sim_scenario: str
     demo_preset: dict[str, object] | None
+    detailed_mode: bool
+    helper_mode: bool
+    high_contrast: bool
+    dark_mode: bool
+    load_demo_clicked: bool
 
 
 def render_sidebar() -> SidebarState:
     """Render sidebar controls and return the current user selections."""
     st.sidebar.header("Settings")
 
+    if "lang" not in st.session_state:
+        st.session_state["lang"] = DEFAULT_LANGUAGE
+
     lang_codes = list(SUPPORTED_LANGUAGES.keys())
+    current_idx = (
+        lang_codes.index(st.session_state["lang"]) if st.session_state["lang"] in lang_codes else 0
+    )
     lang = st.sidebar.selectbox(
         "Language / भाषा",
         options=lang_codes,
-        index=lang_codes.index(DEFAULT_LANGUAGE),
+        index=current_idx,
         format_func=lambda code: SUPPORTED_LANGUAGES[code],
         key="language_select",
+    )
+    st.session_state["lang"] = lang
+
+    detailed_mode = st.sidebar.checkbox(
+        t("detailed_mode_label", lang),
+        value=False,
+        key="detailed_mode_toggle",
+    )
+    helper_mode = st.sidebar.checkbox(
+        t("helper_mode_label", lang),
+        value=False,
+        key="helper_mode_toggle",
+    )
+    high_contrast = st.sidebar.checkbox(
+        t("high_contrast_label", lang),
+        value=False,
+        key="high_contrast_toggle",
+    )
+    dark_mode = st.sidebar.checkbox(
+        t("dark_mode_label", lang),
+        value=False,
+        key="dark_mode_toggle",
+    )
+
+    load_demo_clicked = st.sidebar.button(
+        f"🐄 {t('load_demo_btn', lang)}",
+        key="load_demo_data_btn",
+        use_container_width=True,
+    )
+
+    st.sidebar.download_button(
+        label="🖨️ Village Poster (HTML)",
+        data=build_printable_poster_html(lang),
+        file_name=f"heat_stress_poster_{lang}.html",
+        mime="text/html",
+        key="download_poster_btn",
+        use_container_width=True,
     )
 
     demo_label = st.sidebar.selectbox(
@@ -171,6 +221,11 @@ def render_sidebar() -> SidebarState:
             manual_rh=manual_rh,
             sim_scenario=sim_scenario,
             demo_preset=demo_preset,
+            detailed_mode=detailed_mode,
+            helper_mode=helper_mode,
+            high_contrast=high_contrast,
+            dark_mode=dark_mode,
+            load_demo_clicked=load_demo_clicked,
         )
 
     manual_mode = manual_checkbox or selected_source == "manual"
@@ -218,4 +273,9 @@ def render_sidebar() -> SidebarState:
         manual_rh=float(manual_rh),
         sim_scenario=sim_scenario,
         demo_preset=None,
+        detailed_mode=detailed_mode,
+        helper_mode=helper_mode,
+        high_contrast=high_contrast,
+        dark_mode=dark_mode,
+        load_demo_clicked=load_demo_clicked,
     )

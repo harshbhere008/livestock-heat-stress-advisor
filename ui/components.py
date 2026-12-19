@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from advisory.messages import t
 from config.settings import (
     ANIMAL_STATUSES,
     APP_TIMEZONE,
@@ -35,6 +36,7 @@ from config.settings import (
     WATER_ACCESS_POINTS,
 )
 from core.thi import calc_thi, thi_level
+from ui.voice import speak_text
 
 _BANNER_STYLES: dict[str, tuple[str, str, str, str]] = {
     RISK_GREEN: ("#FFFFFF", "#43A047", "LOW RISK (GREEN)", "😊"),
@@ -288,6 +290,32 @@ def render_animal_inputs() -> tuple[float, float, float, float]:
     return float(resp), float(body_temp), float(feed_drop), float(milk_drop)
 
 
+def render_header_banner(lang: str, is_offline: bool = False) -> None:
+    """Render green gradient hero banner with SDG 2/3/13 pills and optional offline badge."""
+    offline_html = (
+        f'<span class="sdg-pill" style="background:#B71C1C;">⚠️ {t("offline_badge", lang)}</span>'
+        if is_offline
+        else ""
+    )
+    st.markdown(
+        f"""
+        <div class="hero-banner">
+            <div style="font-size:1.65rem;font-weight:800;">🐄 {t("app_title", lang)}</div>
+            <div style="font-size:1.0rem;opacity:0.95;margin-top:2px;">
+                {t("app_tagline", lang)}
+            </div>
+            <div>
+                <span class="sdg-pill">SDG 2 Zero Hunger</span>
+                <span class="sdg-pill">SDG 3 Good Health</span>
+                <span class="sdg-pill">SDG 13 Climate Action</span>
+                {offline_html}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_verdict_card(
     risk: str,
     score: int,
@@ -297,9 +325,10 @@ def render_verdict_card(
 ) -> None:
     """Render the top traffic-light verdict card and 'Why this level?' breakdown."""
     text_color, bg_color, title, face = _BANNER_STYLES[risk]
+    pulse_cls = "red-verdict-pulse" if risk == RISK_RED else ""
     st.markdown(
         f"""
-        <div style="
+        <div class="{pulse_cls}" style="
             background-color: {bg_color};
             color: {text_color};
             padding: 1.1rem 1.4rem;
@@ -337,45 +366,38 @@ def render_risk_result(risk: str, score: int, advice: str, notes: list[str]) -> 
         st.markdown("- No physiological warning signs detected.")
 
 
-def render_action_playbook(risk: str, species: str, title: str = "Action Playbook") -> None:
-    """Render dynamic step-by-step action playbook tailored to risk level and species."""
+def render_action_playbook(
+    risk: str,
+    species: str,
+    title: str = "Action Playbook",
+    lang: str = "en",
+) -> None:
+    """Render numbered action playbook with icons, urgent highlight, and per-step Listen button."""
     st.subheader(f"{title} ({species.title()})")
-    if risk == RISK_GREEN:
-        steps = [
-            "💧 Keep clean, cool drinking water available.",
-            "🌳 Keep shade and shed airflow open.",
-            "📒 Log daily checks to track heat trends.",
-        ]
-    elif risk == RISK_YELLOW:
-        steps = [
-            "🌾 Feed in cool morning or evening hours.",
-            "💧 Give plenty of cool water with electrolytes.",
-            "🌬️ Turn on fans and check breathing every 2 hours.",
-            "🐄 Check Cool AI Window before breeding.",
-        ]
-    elif risk == RISK_ORANGE:
-        steps = [
-            "💦 Wet neck and body with cool water now.",
-            "🌳 Move animal to deep shade with fans.",
-            "🚫 Avoid midday walking or transport.",
-            "📞 Call vet 1962 if signs worsen.",
-        ]
-    else:
-        steps = [
-            "💦 Cool now with sprinklers, fans, and cool water.",
-            "💧 Give cool electrolyte water in deep shade.",
-            "🚫 Do NOT move or transport the animal.",
-            "📞 Call vet 1962 immediately.",
-        ]
-    for idx, step in enumerate(steps, start=1):
-        st.markdown(f"{idx}. {step}")
+    step_keys = [
+        ("💧", "playbook_step_1"),
+        ("🌳", "playbook_step_2"),
+        ("💦", "playbook_step_3"),
+        ("📞", "playbook_step_4"),
+    ]
+    for idx, (icon, key) in enumerate(step_keys, start=1):
+        text = t(key, lang)
+        c_txt, c_btn = st.columns([5, 1])
+        is_urgent = (risk in (RISK_ORANGE, RISK_RED) and idx in (3, 4)) or (
+            risk == RISK_YELLOW and idx == 1
+        )
+        prefix = "🚨 " if is_urgent else ""
+        c_txt.markdown(f"**{idx}. {prefix}{icon} {text}**")
+        if c_btn.button("🔊", key=f"pb_speak_{idx}", use_container_width=True):
+            speak_text(text, lang=lang, autoplay=True, key=f"pb_tts_{idx}")
 
 
 def render_footer() -> None:
-    """Render system scope and veterinary disclaimer."""
+    """Render system scope, AI note, and veterinary disclaimer."""
     st.divider()
     st.caption(
         "Limitations: Thresholds are calibrated for dairy cattle and may vary by breed and age. "
-        "This software uses weather data and farmer-entered values instead of live sensors. "
-        "It is a decision-support tool and does not replace a qualified veterinarian."
+        "Uses weather forecasts and farmer-entered values instead of live sensors. "
+        "Advisory only, not a diagnosis — AI explains, it does not diagnose. "
+        "Built by Team El Niño Resilience (PS-19)."
     )

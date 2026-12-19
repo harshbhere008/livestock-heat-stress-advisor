@@ -18,7 +18,7 @@ from config.settings import (
     TEMP_MIN_C,
 )
 from data.sample_data import generate_sample_data
-from data.weather_api import WeatherAPIError, get_weather
+from data.weather_api import WeatherAPIError, get_weather, load_last_cached_weather
 
 SIMULATOR_SCENARIOS: dict[str, tuple[float, float, float, float]] = {
     "normal": (26.0, 50.0, 30.0, 38.5),
@@ -181,6 +181,10 @@ def get_readings_with_status(
             df = get_weather(target_lat, target_lon)
             return df, False, None
         except WeatherAPIError as exc:
+            cached = load_last_cached_weather()
+            if cached is not None:
+                cached_df, saved_at = cached
+                return cached_df, True, f"Offline — using cached data from {saved_at}"
             fallback_df = generate_sample_data()
             return fallback_df, True, str(exc)
 
@@ -201,6 +205,29 @@ def get_readings_with_status(
         f"Unknown data source: {source!r}. "
         "Expected 'weather', 'sample', 'manual', 'esp32_sim', or 'sensor'."
     )
+
+
+def parse_csv_readings(csv_file: object) -> pd.DataFrame:
+    """Adapter for uploaded CSV sensor/weather files with columns ['time', 'temp', 'rh']."""
+    df = pd.read_csv(csv_file)  # type: ignore[arg-type]
+    required = {"time", "temp", "rh"}
+    if not required.issubset(df.columns):
+        raise ValueError(f"Uploaded CSV must contain columns {sorted(required)}.")
+    times = pd.to_datetime(df["time"], errors="raise")
+    if times.dt.tz is None:
+        times = times.dt.tz_localize(APP_TIMEZONE)
+    else:
+        times = times.dt.tz_convert(APP_TIMEZONE)
+    out = pd.DataFrame(
+        {
+            "time": times.dt.as_unit("ns"),
+            "temp": df["temp"].astype("float64"),
+            "rh": df["rh"].astype("float64"),
+        }
+    )
+    if out.empty or out.isna().any().any():
+        raise ValueError("Uploaded CSV contains empty or invalid rows.")
+    return out
 
 
 def get_readings(

@@ -11,8 +11,12 @@ from advisory.messages import (
     get_vet_escalation_message,
 )
 from config.settings import (
+    BODY_TEMP_DEFAULT,
     DEFAULT_COOLING_COST_INR,
     DEFAULT_MILK_PRICE_INR,
+    FEED_DROP_DEFAULT,
+    MILK_DROP_DEFAULT,
+    RESP_DEFAULT,
     RISK_ORANGE,
     RISK_RED,
     SPECIES_PROFILES,
@@ -20,7 +24,9 @@ from config.settings import (
 from core.economics import estimate_loss, intervention_roi
 from core.fertility import estrus_alert_window, fertility_risk
 from core.risk import assess_heat_stress
+from data.demo_data import load_demo_observations
 from data.sensor_interface import get_readings_with_status
+from styles import inject_custom_css
 from ui.components import (
     compute_thi_summary,
     render_action_playbook,
@@ -30,33 +36,52 @@ from ui.components import (
     render_farmer_observations,
     render_fertility_and_economics,
     render_footer,
+    render_header_banner,
     render_risk_result,
     render_verdict_card,
 )
+from ui.easy_mode import (
+    render_easy_mode_inputs,
+    render_language_picker,
+    render_voice_and_referral_bar,
+)
 from ui.history import render_history, render_log_history_page
 from ui.marketplace import render_marketplace_tab
+from ui.pages import (
+    render_ask_advisor_tab,
+    render_cost_and_scale_tab,
+    render_ethics_tab,
+    render_evidence_tab,
+)
 from ui.sidebar import render_sidebar
 
 
 def main() -> None:
-    """Wire together sidebar, data acquisition, unified risk scoring, advisory, and UI."""
+    """Wire together language picker, sidebar, data, unified risk scoring, and 7 UI tabs."""
     st.set_page_config(
         page_title="Livestock Heat Stress Advisory",
         page_icon="🐄",
         layout="wide",
     )
-    st.title("Livestock Heat Stress Advisory")
 
     sidebar = render_sidebar()
-    tab_advisory, tab_history, tab_marketplace = st.tabs(
-        [
-            get_ui_text("tab_advisory", sidebar.lang),
-            get_ui_text("tab_history", sidebar.lang),
-            get_ui_text("tab_marketplace", sidebar.lang),
-        ]
+    lang = render_language_picker()
+    if sidebar.lang != lang:
+        lang = sidebar.lang
+
+    inject_custom_css(
+        easy_mode=not sidebar.detailed_mode,
+        helper_mode=sidebar.helper_mode,
+        high_contrast=sidebar.high_contrast,
+        dark_mode=sidebar.dark_mode,
     )
 
-    readings_df, _, fallback_warning = get_readings_with_status(
+    if sidebar.load_demo_clicked:
+        demo_rows = load_demo_observations()
+        st.session_state["history"] = demo_rows
+        st.success("Loaded 5 demo animals across GREEN / YELLOW / ORANGE / RED!")
+
+    readings_df, used_fallback, fallback_warning = get_readings_with_status(
         source=sidebar.source,
         lat=sidebar.lat,
         lon=sidebar.lon,
@@ -67,14 +92,39 @@ def main() -> None:
     summary = compute_thi_summary(readings_df)
     thi_lvl = int(summary["current_lvl"])
 
+    render_header_banner(lang=lang, is_offline=used_fallback)
+
+    (
+        tab_advisory,
+        tab_history,
+        tab_marketplace,
+        tab_advisor,
+        tab_evidence,
+        tab_cost,
+        tab_ethics,
+    ) = st.tabs(
+        [
+            get_ui_text("tab_advisory", lang),
+            get_ui_text("tab_history", lang),
+            get_ui_text("tab_marketplace", lang),
+            get_ui_text("tab_advisor", lang),
+            get_ui_text("tab_evidence", lang),
+            get_ui_text("tab_cost", lang),
+            get_ui_text("tab_ethics", lang),
+        ]
+    )
+
     with tab_advisory:
         verdict_placeholder = st.container()
-        render_dashboard(summary, fallback_warning)
-
-        animal_id, status = render_animal_tag_and_status()
-        species, signs, water_access, shelter = render_farmer_observations()
 
         if sidebar.demo_preset is not None:
+            animal_id, status = "Demo-01", "Lactating"
+            species, signs, water_access, shelter = (
+                "cow",
+                [],
+                "adequate",
+                "shaded and ventilated",
+            )
             resp = float(sidebar.demo_preset["resp"])  # type: ignore[arg-type]
             body_temp = float(sidebar.demo_preset["body_temp"])  # type: ignore[arg-type]
             feed_drop = float(sidebar.demo_preset["feed_drop"])  # type: ignore[arg-type]
@@ -83,8 +133,18 @@ def main() -> None:
                 f"Demo Preset Active — Resp: {resp:g}/min, Body Temp: {body_temp:.1f}°C, "
                 f"Feed Drop: {feed_drop:g}%, Milk Drop: {milk_drop:g}%"
             )
-        else:
+        elif sidebar.detailed_mode:
+            animal_id, status = render_animal_tag_and_status()
+            species, signs, water_access, shelter = render_farmer_observations()
             resp, body_temp, feed_drop, milk_drop = render_animal_inputs()
+        else:
+            # Default Easy Mode: picture cards + voice input, no typing or numbers required
+            animal_id, status, species = "Easy-01", "Lactating", "cow"
+            signs, water_access, shelter = render_easy_mode_inputs(lang)
+            resp = float(RESP_DEFAULT)
+            body_temp = float(BODY_TEMP_DEFAULT)
+            feed_drop = float(FEED_DROP_DEFAULT)
+            milk_drop = float(MILK_DROP_DEFAULT)
 
         assessment = assess_heat_stress(
             thi_lvl=thi_lvl,
@@ -101,8 +161,7 @@ def main() -> None:
         all_notes: list[str] = assessment["notes"]  # type: ignore[assignment]
         breakdown: list[dict[str, object]] = assessment["breakdown"]  # type: ignore[assignment]
         override_reason: str | None = assessment["override_reason"]  # type: ignore[assignment]
-
-        advice = get_advice(risk, sidebar.lang)
+        advice = get_advice(risk, lang)
 
         with verdict_placeholder:
             render_verdict_card(
@@ -112,10 +171,14 @@ def main() -> None:
                 breakdown=breakdown,
                 override_reason=override_reason,
             )
+            render_voice_and_referral_bar(risk=risk, advice=advice, lang=lang)
+
+        render_dashboard(summary, fallback_warning)
+
+        if risk in (RISK_ORANGE, RISK_RED):
+            st.error(get_vet_escalation_message(lang))
 
         render_risk_result(risk=risk, score=score, advice=advice, notes=all_notes)
-        if risk in (RISK_ORANGE, RISK_RED):
-            st.error(get_vet_escalation_message(sidebar.lang))
 
         fert = fertility_risk(thi_lvl, body_temp, resp, status=status, animal_risk=risk)
         estrus_windows = estrus_alert_window(readings_df)
@@ -138,15 +201,16 @@ def main() -> None:
             estrus_windows=estrus_windows,
             loss=econ_loss,
             roi=roi,
-            fertility_title=get_ui_text("fertility_header", sidebar.lang),
-            fertility_action=get_fertility_advice(str(fert["risk_band"]), sidebar.lang),
-            economics_title=get_ui_text("economics_header", sidebar.lang),
+            fertility_title=get_ui_text("fertility_header", lang),
+            fertility_action=get_fertility_advice(str(fert["risk_band"]), lang),
+            economics_title=get_ui_text("economics_header", lang),
         )
 
         render_action_playbook(
             risk=risk,
             species=species,
-            title=get_ui_text("playbook_header", sidebar.lang),
+            title=get_ui_text("playbook_header", lang),
+            lang=lang,
         )
 
         render_history(
@@ -182,6 +246,18 @@ def main() -> None:
             body_temp=body_temp,
             resp_rate=resp,
         )
+
+    with tab_advisor:
+        render_ask_advisor_tab(risk=risk, advice=advice, lang=lang)
+
+    with tab_evidence:
+        render_evidence_tab()
+
+    with tab_cost:
+        render_cost_and_scale_tab()
+
+    with tab_ethics:
+        render_ethics_tab()
 
     render_footer()
 
