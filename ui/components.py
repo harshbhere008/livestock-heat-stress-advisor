@@ -298,20 +298,15 @@ def render_header_banner(lang: str, is_offline: bool = False) -> None:
         else ""
     )
     st.markdown(
-        f"""
-        <div class="hero-banner">
-            <div style="font-size:1.65rem;font-weight:800;">🐄 {t("app_title", lang)}</div>
-            <div style="font-size:1.0rem;opacity:0.95;margin-top:2px;">
-                {t("app_tagline", lang)}
-            </div>
-            <div>
-                <span class="sdg-pill">SDG 2 Zero Hunger</span>
-                <span class="sdg-pill">SDG 3 Good Health</span>
-                <span class="sdg-pill">SDG 13 Climate Action</span>
-                {offline_html}
-            </div>
-        </div>
-        """,
+        f'<div class="hero-banner">'
+        f'<div style="font-size:1.65rem;font-weight:800;">🐄 {t("app_title", lang)}</div>'
+        f'<div style="font-size:1.0rem;opacity:0.95;margin-top:2px;">{t("app_tagline", lang)}</div>'
+        f'<div>'
+        f'<span class="sdg-pill">SDG 2 Zero Hunger</span>'
+        f'<span class="sdg-pill">SDG 3 Good Health</span>'
+        f'<span class="sdg-pill">SDG 13 Climate Action</span>'
+        f'{offline_html}'
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
